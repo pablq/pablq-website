@@ -1,178 +1,271 @@
-html {
-    /* for absolute and relative positioned children */
-    position: relative;
+:root {
+    --paper: #f6f3ee;
+    --card: #fffdf9;
+    --ink: #1c1b1a;
+    --muted: #77716a;
+    --line: #e6e0d6;
+    --red: #e10600;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgb(28 27 26 / 6%), 0 4px 16px rgb(28 27 26 / 6%);
+    --shadow-lift: 0 2px 4px rgb(28 27 26 / 8%), 0 12px 32px rgb(28 27 26 / 12%);
 
-    height: auto;
-    min-height: 100%;
-    width: 100%;
+    color-scheme: light;
+}
 
-    margin: 0;
+* {
+    box-sizing: border-box;
 }
 
 body {
-    height: 100%;
-    width: 100%;
-
     margin: 0;
-    padding: 50px 0;
-    
-    /* background-image set via javascript */
-    background: gray;
-    background-size: cover;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    padding: 48px 20px 32px;
 
+    background: var(--paper);
+    color: var(--ink);
+    font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.subtle {
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+/* Header */
+
+.masthead {
     text-align: center;
-    font-size: 2em;
+}
+
+.masthead h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -.03em;
+}
+
+.masthead p {
+    margin: 6px 0 0;
+}
+
+/* Sport picker */
+
+.sports {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 880px;
+}
+
+.sport {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 12px 16px;
+
+    background: var(--card);
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.sport:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+}
+
+.sport:active {
+    transform: translateY(0) scale(.98);
+}
+
+.sport:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 3px;
+}
+
+.sport[aria-pressed="true"] {
+    border-color: var(--red);
+}
+
+.art {
+    width: 100%;
+    height: 72px;
+    background: var(--img) center / contain no-repeat;
+    /* drops the sketch's paper texture into the card colour */
+    mix-blend-mode: multiply;
+}
+
+.sport:hover .art,
+.sport[aria-pressed="true"] .art {
+    background-image: var(--img-active);
+}
+
+.label {
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.sport[aria-pressed="true"] .label {
+    color: var(--red);
+}
+
+/* Results */
+
+#results {
+    width: 100%;
+    max-width: 880px;
+    animation: rise .3s ease both;
+}
+
+.results-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 4px;
+}
+
+.results-bar h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+#games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.game a,
+.game.message {
+    display: block;
+    height: 100%;
+    padding: 16px 18px;
+
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    color: inherit;
+    text-decoration: none;
+
+    transition: box-shadow .2s ease, transform .2s ease;
+}
+
+.game a:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+}
+
+.game.message {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--muted);
+}
+
+.headline {
+    margin: 0 0 6px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+
+.detail {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.game.chicago a {
+    box-shadow: inset 4px 0 0 var(--red), var(--shadow);
+}
+
+.game.chicago .headline::after {
+    content: "Chicago";
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--red);
     color: white;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    vertical-align: 2px;
 }
 
-a {
-    color: white;    
+/* Loading placeholders */
+
+.game.skeleton {
+    height: 84px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%) 0 0 / 200% 100%;
+    animation: shimmer 1.2s linear infinite;
 }
 
-li a {
+/* Footer */
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+    margin-top: auto;
+    padding-top: 24px;
+    font-size: .875rem;
+}
+
+footer a {
+    color: var(--muted);
     text-decoration: none;
 }
 
-a:visited {
-    color: white;    
+footer a:hover {
+    color: var(--red);
 }
 
-a:hover {
-   color: red;
+/* Small screens */
+
+@media (max-width: 600px) {
+    body {
+        padding-top: 32px;
+        gap: 24px;
+    }
+
+    .sports {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .art {
+        height: 56px;
+    }
 }
 
-button {
-    cursor: pointer;
-
-    margin: 0 50px;
-    margin-bottom: 50px;
-
-    width: 70%;
-    max-width: 300px;
-    height: 200px;
-
-    border: none;
-    -webkit-border-radius: 10px;
-
-    /* box-shadow */
-    -webkit-box-shadow: 
-        0px 7px black,
-        1px 8px 4px black,
-        -1px 8px 4px black;
-
-    /* standard animation durations */
-    -webkit-transition: -webkit-transform .2s ease-in-out,
-                        -webkit-box-shadow .1s ease-in-out;
-    
-    background-color: white;
-
-    /* background-image set by javascript */
-} 
-
-button:active {
-    /* press button down */ 
-    -webkit-transform: translate(0, 5px);
-
-    /* new box shadow */
-    -webkit-box-shadow: 
-        0px 2px black,
-        1px 4px 4px black,
-        -1px 4px 4px black;
+@keyframes shimmer {
+    to { background-position: -200% 0; }
 }
 
-button div {
-    height: 100%;
-    max-height: 125px;
-    background-size: contain;
+@keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
 }
 
-#button1 div {
-    background: url("/img/baseball.png") center no-repeat;
-}
-
-#button1:active div, #button1:hover div {
-    background-image: url("/img/baseball_active.png");
-}
-
-#button2 div {
-    background: url("/img/puck.png") center no-repeat;
-}
-#button2:active div, #button2:hover div {
-    background-image: url("/img/puck_active.png");
-}
-
-#button3 div {
-    background: url("/img/football.png") center no-repeat;
-}
-#button3:active div, #button3:hover div {
-    background-image: url("/img/football_active.png");
-}
-
-#button4 div {
-    background: url("/img/basketball.png") center no-repeat;
-}
-#button4:active div, #button4:hover div {
-    background-image: url("/img/basketball_active.png");
-}
-
-ul {
-    list-style-type: none;
-    display: inline-block;
-    padding: 0px;
-}
-
-ul li {
-    margin-bottom: 50px;
-
-    background: rgba(0, 0, 0, .85);
-
-    border: 2px solid white;
-    border-radius: 5px;
-}
-
-ul li a {
-    /* it will take up whole li */
-    display: block;
-    padding: 25px;
-}
-
-
-.chicago {
-    /* overrides standard white border */
-    border: 2px solid red;
-}
-
-#invisible_close_button {
-    top: 0;
-    position: fixed;
-
-    width: 100%;
-    height: 100%;
-
-    background: none;
-
-    /* must be pushed behind ul */
-    z-index: -1;
-}
-
-#container {
-    position: absolute;
-    top: 0;
-
-    width: 100%;
-    height: 100%;
-
-    background: rgba(0,0,0,.5);
-    background-size: contain;
-
-    box-sizing: border-box;
-    overflow-y: scroll;
-
-    padding-top: 50px;
-    padding-bottom: 50px;
-
-    transition: opacity .2s linear;
-
-    /* pushed to front */
-    z-index: 100;
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }

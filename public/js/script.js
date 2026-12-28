@@ -10,7 +10,7 @@
             nba: { img: "basketball" }
         },
         $ = function(id) { return document.getElementById(id); },
-        tabs = document.querySelectorAll(".tab"),
+        tabs = document.querySelectorAll(".tab, .tile"),
         list = $("games"),
         picker = $("picker"),
         state = {
@@ -343,7 +343,6 @@
         state.games = null;
         state.failed = false;
         state.updatedAt = null;
-        write("ls.lastLeague", league);
 
         tabs.forEach(function(tab) {
             if (tab.hash === "#" + league) {
@@ -372,25 +371,29 @@
         }, REFRESH_MS);
     }
 
-    // League to open: the URL, then the last one viewed, then one with favorites.
-    function startingLeague() {
-        var fromHash = location.hash.slice(1),
-            last = read("ls.lastLeague", null),
-            withFavorites = Object.keys(LEAGUES).find(function(l) {
-                return favoritesFor(l).length > 0;
-            });
+    // Nothing loads until a sport is picked: a link such as /#nhl opens that
+    // sport directly; otherwise the page shows the four sport tiles.
+    function route() {
+        var league = location.hash.slice(1);
 
-        if (isLeague(fromHash)) { return fromHash; }
-        if (isLeague(last)) { return last; }
-        return withFavorites || "nba";
+        document.body.classList.toggle("picking", !isLeague(league));
+        if (isLeague(league)) {
+            select(league);
+        } else {
+            showTiles();
+            // The title links to "#"; drop the bare "#" from the address.
+            if (location.href.indexOf("#") !== -1) {
+                history.replaceState(null, "", location.pathname + location.search);
+            }
+        }
     }
 
-    function route() {
-        var league = startingLeague();
-        if (location.hash !== "#" + league) {
-            history.replaceState(null, "", "#" + league);
-        }
-        select(league);
+    function showTiles() {
+        clearInterval(timer);
+        state.league = null;
+        state.games = null;
+        tabs.forEach(function(tab) { tab.removeAttribute("aria-current"); });
+        document.title = "Latest Scores";
     }
 
     window.addEventListener("hashchange", route);

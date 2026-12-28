@@ -150,6 +150,16 @@ main {
     letter-spacing: -.02em;
 }
 
+.bar h1 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.bar h1 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .bar span {
     font-size: .85rem;
 }
@@ -196,6 +206,79 @@ main {
 button:focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 2px;
+}
+
+/*
+ * Sport tiles: what a fresh visit shows. Nothing loads until one is picked;
+ * then the tiles give way to the header tabs and the scores.
+ */
+
+.tiles {
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    aspect-ratio: 1;
+
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-decoration: none;
+
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.tile .icon {
+    width: 64px;
+    height: 64px;
+}
+
+.tile:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+}
+
+body.picking .tiles {
+    display: grid;
+}
+
+body.picking .tabs,
+body.picking .hero,
+body.picking #games {
+    display: none;
+}
+
+@media (hover: hover) {
+    .tile:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lift);
+    }
+}
+
+@media (max-width: 520px) {
+    .tiles {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+html.notebook .tile .icon {
+    width: 96px;
+    height: 64px;
+}
+
+html.notebook .tile:hover .icon {
+    background-image: var(--retro-active);
 }
 
 /* League heading */

@@ -440,6 +440,10 @@
             relic.setAttribute("aria-pressed", String(on));
             $("favicon").href = on ? "/favicon.ico" : "/favicon.svg";
             $("favicon").type = on ? "image/x-icon" : "image/svg+xml";
+            // The button shows the other era's icon: the old one leads back to
+            // the notebook, the new one leads back to today.
+            relic.querySelector("img").src = on ? "/favicon.svg" : "/favicon.ico";
+            relic.title = on ? "Back to today" : "Where it all started";
             toast(on ?
                 "✏️ The original sketches, back from the notebook." :
                 "Back to the present.");

@@ -633,6 +633,11 @@ footer a:hover {
     filter: none;
 }
 
+/* In notebook mode the button is the new LS icon, crisp rather than pixelated. */
+.relic[aria-pressed="true"] img {
+    image-rendering: auto;
+}
+
 /* Hover lift only where there is a real pointer. */
 @media (hover: hover) {
     .game:hover {

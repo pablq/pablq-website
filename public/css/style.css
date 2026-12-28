@@ -1,18 +1,61 @@
-/* Tokens */
+/*
+ * Tokens: the two colorways of the LS scoreboard mark.
+ * Paper (light): ink on off-white. Night game (dark): amber on charcoal.
+ * Notebook mode always uses Paper.
+ */
 
-:root {
-    /* Cool neutrals and white cards, so team colors show true. */
-    --paper: #f3f4f6;
-    --card: #ffffff;
-    --ink: #16181d;
-    --muted: #5f6672;
-    --line: #e3e5e9;
-    --live: #d70f25;
-    --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 4px 14px rgb(16 24 40 / 6%);
-    --shadow-lift: 0 2px 4px rgb(16 24 40 / 8%), 0 10px 28px rgb(16 24 40 / 12%);
+:root,
+html.notebook {
+    --paper: #f2f0ea;
+    --card: #fcfbf7;
+    --ink: #17191f;
+    --muted: #5e5a52;
+    --line: #dedbd2;
+    --live: #9a5a00;
+    --lit: #17191f;          /* lit segments of the LS mark */
+    --ghost: #dedbd2;        /* unlit segments */
+    --shadow: 0 1px 2px rgb(40 32 16 / 6%), 0 4px 14px rgb(40 32 16 / 6%);
+    --shadow-lift: 0 2px 4px rgb(40 32 16 / 8%), 0 10px 28px rgb(40 32 16 / 12%);
     --hover: color-mix(in srgb, var(--ink) 6%, transparent);
 
     color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(.notebook) {
+        --paper: #17191f;
+        --card: #21242b;
+        --ink: #f2f0ea;
+        --muted: #a19e96;
+        --line: #2b2e36;
+        --live: #ffc14d;
+        --lit: #ffc14d;
+        --ghost: #2b2e36;
+        --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+        --shadow-lift: 0 2px 4px rgb(0 0 0 / 35%), 0 10px 28px rgb(0 0 0 / 35%);
+
+        color-scheme: dark;
+    }
+}
+
+/*
+ * In dark mode, lift near-black team colors to charcoal so black halves stay
+ * visible on dark cards; brighter colors are untouched. Browsers without
+ * relative colors keep the true colors.
+ */
+@media (prefers-color-scheme: dark) {
+    @supports (color: oklch(from red l c h)) {
+        :root:not(.notebook) :is(.chip, .game.mine) {
+            --c1: oklch(from var(--team1, var(--line)) max(l, .42) c h);
+            --c2: oklch(from var(--team2, var(--line)) max(l, .42) c h);
+        }
+    }
+}
+
+/* Scoreboard figures: scores and clocks in a monospaced face. */
+.score,
+.status {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 /* Base */
@@ -79,6 +122,25 @@ main {
     align-items: baseline;
     gap: 10px;
     padding: 14px 20px 0;
+}
+
+/* The LS mark beside the site name. */
+.brand {
+    flex: none;
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.brand .on {
+    fill: var(--lit);
+}
+
+.brand .off {
+    fill: var(--ghost);
 }
 
 .bar h1 {
@@ -229,6 +291,13 @@ main {
     transition: transform .2s ease, box-shadow .2s ease;
 }
 
+/* Team colors come in as --team1/--team2; dark mode may adjust them (see top). */
+.chip,
+.game.mine {
+    --c1: var(--team1);
+    --c2: var(--team2);
+}
+
 /* A favorite's card carries a stripe in that team's two colors. */
 .game.mine {
     position: relative;
@@ -252,9 +321,9 @@ main {
     gap: 8px;
     margin-bottom: 8px;
     color: var(--muted);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .04em;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .02em;
     text-transform: uppercase;
 }
 
@@ -271,6 +340,7 @@ main {
     height: 8px;
     border-radius: 50%;
     background: var(--live);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--live) 60%, transparent);
     animation: pulse 1.6s ease-in-out infinite;
 }
 
@@ -304,8 +374,8 @@ main {
 .score {
     padding: 0 4px;
     border-radius: 6px;
-    font-size: 1.35rem;
-    font-weight: 800;
+    font-size: 1.3rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
@@ -574,6 +644,7 @@ footer a:hover {
 
 html.notebook {
     --paper: #fbfaf4;
+    --card: #ffffff;
 }
 
 html.notebook body {

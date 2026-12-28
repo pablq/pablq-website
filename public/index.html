@@ -6,7 +6,8 @@
         <title>Latest Scores</title>
         <meta name="description" content="Get current scores for today's games">
         <meta name="author" content="pablq">
-        <meta name="theme-color" content="#f3f4f6">
+        <meta name="theme-color" content="#f2f0ea" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#17191f" media="(prefers-color-scheme: dark)">
         <meta name="apple-itunes-app" content="app-id=1550470100">
         <link id="favicon" rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="/css/style.css">
@@ -14,6 +15,10 @@
     <body>
         <header class="top">
             <div class="bar">
+                <svg class="brand" viewBox="0 0 1024 1024" aria-hidden="true">
+                    <path class="off" d="M243.1,262.0 L285.3,225.0 L453.3,225.0 L485.1,262.0 L442.9,299.0 L274.9,299.0 Z M208.0,512.0 L250.2,475.0 L418.2,475.0 L450.0,512.0 L407.8,549.0 L239.8,549.0 Z M497.2,276.0 L529.0,313.0 L508.2,461.0 L466.0,498.0 L434.2,461.0 L455.0,313.0 Z M462.0,526.0 L493.8,563.0 L473.0,711.0 L430.8,748.0 L399.0,711.0 L419.8,563.0 Z M863.2,276.0 L895.0,313.0 L874.2,461.0 L832.0,498.0 L800.2,461.0 L821.0,313.0 Z M558.0,526.0 L589.8,563.0 L569.0,711.0 L526.8,748.0 L495.0,711.0 L515.8,563.0 Z"/>
+                    <path class="on" d="M172.9,762.0 L215.1,725.0 L383.1,725.0 L414.9,762.0 L372.7,799.0 L204.7,799.0 Z M227.2,276.0 L259.0,313.0 L238.2,461.0 L196.0,498.0 L164.2,461.0 L185.0,313.0 Z M192.0,526.0 L223.8,563.0 L203.0,711.0 L160.8,748.0 L129.0,711.0 L149.8,563.0 Z M609.1,262.0 L651.3,225.0 L819.3,225.0 L851.1,262.0 L808.9,299.0 L640.9,299.0 Z M574.0,512.0 L616.2,475.0 L784.2,475.0 L816.0,512.0 L773.8,549.0 L605.8,549.0 Z M538.9,762.0 L581.1,725.0 L749.1,725.0 L780.9,762.0 L738.7,799.0 L570.7,799.0 Z M593.2,276.0 L625.0,313.0 L604.2,461.0 L562.0,498.0 L530.2,461.0 L551.0,313.0 Z M828.0,526.0 L859.8,563.0 L839.0,711.0 L796.8,748.0 L765.0,711.0 L785.8,563.0 Z"/>
+                </svg>
                 <h1>Latest Scores</h1>
                 <span id="today" class="muted"></span>
             </div>

@@ -71,14 +71,14 @@
         return (state.teams[league] || []).find(function(t) { return t.abbr === abbr; });
     }
 
-    // Sets --c1/--c2 to a team's primary and secondary colors.
+    // Sets --team1/--team2 to a team's primary and secondary colors (CSS derives --c1/--c2).
     function paintTeamColors(node, league, abbr) {
         var team = findTeam(league, abbr),
             valid = function(hex) { return /^[0-9a-f]{6}$/i.test(hex || ""); };
 
         if (!team || !valid(team.color)) { return node; }
-        node.style.setProperty("--c1", "#" + team.color);
-        node.style.setProperty("--c2", "#" + (valid(team.alt) ? team.alt : team.color));
+        node.style.setProperty("--team1", "#" + team.color);
+        node.style.setProperty("--team2", "#" + (valid(team.alt) ? team.alt : team.color));
         return node;
     }
 

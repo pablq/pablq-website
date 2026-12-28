@@ -4,10 +4,10 @@
 
     var REFRESH_MS = 30000,
         LEAGUES = {
-            mlb: { title: "Baseball", sport: "baseball", img: "/img/baseball.svg" },
-            nhl: { title: "Hockey", sport: "hockey", img: "/img/puck.svg" },
-            nfl: { title: "Football", sport: "football", img: "/img/football.svg" },
-            nba: { title: "Basketball", sport: "basketball", img: "/img/basketball.svg" }
+            mlb: { img: "baseball" },
+            nhl: { img: "puck" },
+            nfl: { img: "football" },
+            nba: { img: "basketball" }
         },
         $ = function(id) { return document.getElementById(id); },
         tabs = document.querySelectorAll(".tab"),
@@ -39,6 +39,11 @@
         try {
             localStorage.setItem(key, JSON.stringify(value));
         } catch (e) { /* not persisted */ }
+    }
+
+    // Leagues are always shown by abbreviation: "MLB", "NHL", "NFL", "NBA".
+    function abbr(league) {
+        return league.toUpperCase();
     }
 
     function isLeague(league) {
@@ -84,7 +89,7 @@
 
         button.classList.toggle("set", favs.length > 0);
         if (!favs.length) {
-            button.textContent = "☆ Pick your " + state.league.toUpperCase() + " teams";
+            button.textContent = "☆ Pick your " + abbr(state.league) + " teams";
         } else {
             button.textContent = "★ " + (first ? first.name : favs[0]) +
                 (favs.length > 1 ? " +" + (favs.length - 1) : "");
@@ -102,7 +107,7 @@
         var teamList = $("team-list"),
             favs = favoritesFor(state.league);
 
-        $("picker-title").textContent = "Your " + state.league.toUpperCase() + " teams";
+        $("picker-title").textContent = "Your " + abbr(state.league) + " teams";
         teamList.replaceChildren.apply(teamList, (state.teams[state.league] || []).map(function(t) {
             var label = el("label", "team-option"),
                 chip = paintTeamColors(el("span", "chip"), state.league, t.abbr),
@@ -152,10 +157,17 @@
         return name;
     }
 
-    function icon(league) {
-        var node = el("span", "icon");
-        node.style.setProperty("--img", "url(" + LEAGUES[league].img + ")");
+    // Each icon carries the SVG plus the original hand-drawn PNGs for notebook mode.
+    function setIcon(node, league) {
+        var name = "/img/" + LEAGUES[league].img;
+        node.style.setProperty("--img", "url(" + name + ".svg)");
+        node.style.setProperty("--retro", "url(" + name + ".png)");
+        node.style.setProperty("--retro-active", "url(" + name + "_active.png)");
         return node;
+    }
+
+    function icon(league) {
+        return setIcon(el("span", "icon"), league);
     }
 
     function isToday(date) {
@@ -255,7 +267,7 @@
         }
 
         if (!games.length) {
-            list.replaceChildren(emptyState("No " + LEAGUES[state.league].sport + " today.",
+            list.replaceChildren(emptyState("No " + abbr(state.league) + " games today.",
                 "Check back tomorrow."));
             return;
         }
@@ -341,9 +353,9 @@
             }
         });
 
-        $("league-title").textContent = LEAGUES[league].title;
-        document.title = LEAGUES[league].title + " · Latest Scores";
-        hero.style.setProperty("--img", "url(" + LEAGUES[league].img + ")");
+        $("league-title").textContent = abbr(league);
+        document.title = abbr(league) + " · Latest Scores";
+        setIcon(hero, league);
         hero.classList.remove("wiggle");
         void hero.offsetWidth; // restart the animation
         hero.classList.add("wiggle");
@@ -402,6 +414,36 @@
         })
         .catch(function() { /* picker and team colors stay empty */ });
 
+    // Easter egg: the old favicon in the footer brings back the original
+    // hand-drawn sketches (and favicon) this site started with.
+    function bindNotebookMode() {
+        var relic = $("relic");
+
+        tabs.forEach(function(tab) {
+            setIcon(tab.querySelector(".icon"), tab.hash.slice(1));
+        });
+
+        relic.addEventListener("click", function() {
+            var on = document.documentElement.classList.toggle("notebook");
+            relic.setAttribute("aria-pressed", String(on));
+            $("favicon").href = on ? "/favicon.ico" : "/favicon.svg";
+            $("favicon").type = on ? "image/x-icon" : "image/svg+xml";
+            toast(on ?
+                "✏️ The original sketches, back from the notebook." :
+                "Back to the present.");
+        });
+    }
+
+    function toast(text) {
+        var old = document.querySelector(".toast"),
+            node = el("div", "toast", text);
+        if (old) { old.remove(); }
+        node.setAttribute("role", "status");
+        document.body.appendChild(node);
+        setTimeout(function() { node.remove(); }, 3200);
+    }
+
+    bindNotebookMode();
     bindPicker();
     route();
 

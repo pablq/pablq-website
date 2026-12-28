@@ -61,6 +61,28 @@
             </button>
         </footer>
 
+        <!--
+            Easter egg: the site as it looked from 2016 to 2026, with the
+            original hand-drawn buttons and games overlay. See "Classic mode"
+            in style.css and script.js.
+        -->
+        <div id="classic" hidden>
+            <button class="sport" type="button" data-league="mlb" aria-label="MLB"><div>&nbsp;</div></button>
+            <button class="sport" type="button" data-league="nhl" aria-label="NHL"><div>&nbsp;</div></button>
+            <button class="sport" type="button" data-league="nfl" aria-label="NFL"><div>&nbsp;</div></button>
+            <button class="sport" type="button" data-league="nba" aria-label="NBA"><div>&nbsp;</div></button>
+            <br>
+            <a target="_blank" rel="noopener" href="https://apps.apple.com/au/app/latest-scores/id1550470100">Get the app!</a>
+            <br>
+            <a target="_blank" rel="noopener" href="https://github.com/pablq/pablq-website">Website Source Code</a>
+            <br>
+            <a target="_blank" rel="noopener" href="https://github.com/pablq/pablq-app">App Source Code</a>
+            <div id="classic-relic"></div>
+            <div id="classic-games" class="overlay" hidden>
+                <ul></ul>
+            </div>
+        </div>
+
         <script src="/js/script.js"></script>
     </body>
 </html>

@@ -4,8 +4,7 @@
  * Notebook mode always uses Paper.
  */
 
-:root,
-html.notebook {
+:root {
     --paper: #f2f0ea;
     --card: #fcfbf7;
     --ink: #17191f;
@@ -20,7 +19,7 @@ html.notebook {
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not(.notebook) {
+    :root {
         --paper: #17191f;
         --card: #21242b;
         --ink: #f2f0ea;
@@ -41,7 +40,7 @@ html.notebook {
  */
 @media (prefers-color-scheme: dark) {
     @supports (color: oklch(from red l c h)) {
-        :root:not(.notebook) :is(.chip, .game.mine) {
+        :root :is(.chip, .game.mine) {
             --c1: oklch(from var(--team1, var(--line)) max(l, .42) c h);
             --c2: oklch(from var(--team2, var(--line)) max(l, .42) c h);
         }
@@ -309,15 +308,6 @@ body.picking .bar h1 a::before {
     .tiles {
         grid-template-columns: repeat(2, 1fr);
     }
-}
-
-html.notebook .tile .icon {
-    width: 96px;
-    height: 64px;
-}
-
-html.notebook .tile:hover .icon {
-    background-image: var(--retro-active);
 }
 
 /* Games */
@@ -610,7 +600,7 @@ footer a:hover {
     color: var(--ink);
 }
 
-/* The old favicon: easter egg switch for notebook mode. */
+/* The old favicon: easter egg switch to classic mode (see the end of this file). */
 .relic {
     display: inline-flex;
     padding: 2px;
@@ -633,7 +623,7 @@ footer a:hover {
     filter: none;
 }
 
-/* In notebook mode the button is the new LS icon, crisp rather than pixelated. */
+/* In classic mode the button is the new LS icon, crisp rather than pixelated. */
 .relic[aria-pressed="true"] img {
     image-rendering: auto;
 }
@@ -644,80 +634,6 @@ footer a:hover {
         transform: translateY(-2px);
         box-shadow: var(--shadow-lift);
     }
-}
-
-/* Toast */
-
-.toast {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
-    z-index: 20;
-    max-width: calc(100% - 32px);
-    padding: 10px 18px;
-    transform: translateX(-50%);
-
-    background: var(--ink);
-    border-radius: 999px;
-    box-shadow: var(--shadow-lift);
-    color: var(--card);
-    font-size: .9rem;
-    font-weight: 600;
-    text-align: center;
-
-    animation: toast 3.2s ease both;
-}
-
-/*
- * Notebook mode (easter egg): the original hand-drawn sketches on ruled paper,
- * red when selected or hovered, as on the first version of the site.
- */
-
-html.notebook {
-    --paper: #fbfaf4;
-    --card: #ffffff;
-}
-
-html.notebook body {
-    --margin: 47px;
-    background-image:
-        linear-gradient(to right, transparent var(--margin), rgb(226 80 80 / 35%) var(--margin),
-                        rgb(226 80 80 / 35%) calc(var(--margin) + 2px),
-                        transparent calc(var(--margin) + 2px)),
-        repeating-linear-gradient(to bottom, transparent 0 27px, rgb(100 150 220 / 22%) 27px 28px);
-}
-
-html.notebook .icon {
-    -webkit-mask: none;
-    mask: none;
-    background: var(--retro) center / contain no-repeat;
-    mix-blend-mode: multiply;
-}
-
-html.notebook .tab .icon {
-    width: 56px;
-    height: 30px;
-}
-
-html.notebook .tab[aria-current="page"] .icon,
-html.notebook .tab:hover .icon {
-    background-image: var(--retro-active);
-}
-
-html.notebook .empty .icon {
-    opacity: .35;
-}
-
-@media (max-width: 520px) {
-    html.notebook body {
-        --margin: 8px;
-    }
-}
-
-@keyframes toast {
-    from { opacity: 0; translate: 0 8px; }
-    10%, 85% { opacity: 1; translate: 0 0; }
-    to { opacity: 0; }
 }
 
 @keyframes flash {
@@ -733,4 +649,118 @@ html.notebook .empty .icon {
         animation: none !important;
         transition: none !important;
     }
+}
+
+/*
+ * Classic mode (easter egg): the site as it was from 2016 to 2026, restored
+ * from its old stylesheet. Hand-drawn buttons on gray that press down when
+ * clicked and turn red on hover; games in a dark overlay, Chicago's in red.
+ */
+
+html.classic .top,
+html.classic main,
+html.classic footer {
+    display: none;
+}
+
+html.classic body {
+    display: block;
+    min-height: 100vh;
+    padding: 50px 0;
+    background: gray;
+    color: white;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 2em;
+    text-align: center;
+    -webkit-font-smoothing: auto;
+}
+
+#classic a,
+#classic a:visited {
+    color: white;
+}
+
+#classic a:hover {
+    color: red;
+}
+
+#classic .sport {
+    width: 70%;
+    max-width: 300px;
+    height: 200px;
+    margin: 0 50px 50px;
+
+    background-color: white;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 7px black, 1px 8px 4px black, -1px 8px 4px black;
+    cursor: pointer;
+    transition: transform .2s ease-in-out, box-shadow .1s ease-in-out;
+}
+
+#classic .sport:active {
+    transform: translate(0, 5px);
+    box-shadow: 0 2px black, 1px 4px 4px black, -1px 4px 4px black;
+}
+
+#classic .sport div {
+    height: 100%;
+    max-height: 125px;
+    background: var(--sketch) center no-repeat;
+}
+
+#classic .sport:hover div,
+#classic .sport:active div {
+    background-image: var(--sketch-active);
+}
+
+#classic [data-league="mlb"] { --sketch: url(/img/baseball.png); --sketch-active: url(/img/baseball_active.png); }
+#classic [data-league="nhl"] { --sketch: url(/img/puck.png); --sketch-active: url(/img/puck_active.png); }
+#classic [data-league="nfl"] { --sketch: url(/img/football.png); --sketch-active: url(/img/football_active.png); }
+#classic [data-league="nba"] { --sketch: url(/img/basketball.png); --sketch-active: url(/img/basketball_active.png); }
+
+#classic-relic {
+    margin-top: 40px;
+}
+
+#classic-relic .relic img {
+    width: 32px;
+    height: 32px;
+}
+
+#classic .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow-y: auto;
+    padding: 50px 0;
+    background: rgb(0 0 0 / 50%);
+}
+
+#classic .overlay[hidden] {
+    display: none;
+}
+
+#classic .overlay ul {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+}
+
+#classic .overlay li {
+    margin-bottom: 50px;
+    background: rgb(0 0 0 / 85%);
+    border: 2px solid white;
+    border-radius: 5px;
+}
+
+#classic .overlay li.chicago {
+    border-color: red;
+}
+
+#classic .overlay li a {
+    display: block;
+    padding: 25px;
+    text-decoration: none;
 }

@@ -155,12 +155,8 @@
         return el("span", "name", team.name || team.location);
     }
 
-    // Each icon carries the SVG plus the original hand-drawn PNGs for notebook mode.
     function setIcon(node, league) {
-        var name = "/img/" + LEAGUES[league].img;
-        node.style.setProperty("--img", "url(" + name + ".svg)");
-        node.style.setProperty("--retro", "url(" + name + ".png)");
-        node.style.setProperty("--retro-active", "url(" + name + "_active.png)");
+        node.style.setProperty("--img", "url(/img/" + LEAGUES[league].img + ".svg)");
         return node;
     }
 
@@ -426,40 +422,100 @@
         })
         .catch(function() { /* picker and team colors stay empty */ });
 
-    // Easter egg: the old favicon in the footer brings back the original
-    // hand-drawn sketches (and favicon) this site started with.
-    function bindNotebookMode() {
-        var relic = $("relic");
+    // Easter egg: the old favicon in the footer brings back the site as it
+    // was from 2016 to 2026: hand-drawn buttons on gray, and each sport's games
+    // in a dark overlay, one headline per game, Chicago's outlined in red.
+    function bindClassicMode() {
+        var relic = $("relic"),
+            footer = relic.parentNode,
+            classic = $("classic"),
+            overlay = $("classic-games"),
+            games = overlay.querySelector("ul");
 
         tabs.forEach(function(tab) {
             setIcon(tab.querySelector(".icon"), tab.hash.slice(1));
         });
 
+        function message(text) {
+            var li = el("li", null, text);
+            li.style.padding = "25px";
+            return li;
+        }
+
+        // The legacy fields the original page read: headline, then lines p1…pN.
+        function item(game) {
+            var li = el("li"),
+                link = el("a");
+
+            if (game.headline.indexOf("Chicago") > -1) { li.className = "chicago"; }
+            link.href = game.link;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.append(game.headline, el("br"));
+            for (var i = 1; i <= game.lineCount; i += 1) {
+                link.append(game["p" + i], el("br"));
+            }
+            li.appendChild(link);
+            return li;
+        }
+
+        function show(league) {
+            fetch("/sports/" + league)
+                .then(function(res) {
+                    if (!res.ok) { throw new Error(res.status); }
+                    return res.json();
+                })
+                .then(function(data) {
+                    games.replaceChildren.apply(games, data.length ? data.map(item) :
+                        [message("Sorry, couldn't find any games today. :)")]);
+                })
+                .catch(function() {
+                    games.replaceChildren(message("Sorry, there was a problem. :("));
+                })
+                .then(function() {
+                    overlay.hidden = false;
+                    overlay.scrollTop = 0;
+                });
+        }
+
+        classic.querySelectorAll(".sport").forEach(function(button) {
+            button.addEventListener("click", function() { show(button.dataset.league); });
+        });
+
+        // Like the original's invisible close button: a click outside the list closes it.
+        overlay.addEventListener("click", function(event) {
+            if (!event.target.closest("li")) { overlay.hidden = true; }
+        });
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") { overlay.hidden = true; }
+        });
+
         relic.addEventListener("click", function() {
-            var on = document.documentElement.classList.toggle("notebook");
+            var on = document.documentElement.classList.toggle("classic");
+
+            classic.hidden = !on;
+            overlay.hidden = true;
             relic.setAttribute("aria-pressed", String(on));
             $("favicon").href = on ? "/favicon.ico" : "/favicon.svg";
             $("favicon").type = on ? "image/x-icon" : "image/svg+xml";
             // The button shows the other era's icon: the old one leads back to
-            // the notebook, the new one leads back to today.
+            // the original site, the new one leads back to today.
             relic.querySelector("img").src = on ? "/favicon.svg" : "/favicon.ico";
             relic.title = on ? "Back to today" : "Where it all started";
-            toast(on ?
-                "✏️ The original sketches, back from the notebook." :
-                "Back to the present.");
+            (on ? $("classic-relic") : footer).appendChild(relic);
+            relic.focus({ preventScroll: true });
+            window.scrollTo(0, 0);
+
+            if (on) {
+                clearInterval(timer); // the new view stops polling while hidden
+                document.title = "Latest Scores";
+            } else {
+                route();
+            }
         });
     }
 
-    function toast(text) {
-        var old = document.querySelector(".toast"),
-            node = el("div", "toast", text);
-        if (old) { old.remove(); }
-        node.setAttribute("role", "status");
-        document.body.appendChild(node);
-        setTimeout(function() { node.remove(); }, 3200);
-    }
-
-    bindNotebookMode();
+    bindClassicMode();
     bindPicker();
     route();
 

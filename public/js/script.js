@@ -87,13 +87,18 @@
             favs = favoritesFor(state.league),
             first = findTeam(state.league, favs[0]);
 
+        var name = first ? first.name : favs[0],
+            star = el("span", null, favs.length ? "★ " : "☆ ");
+
         button.classList.toggle("set", favs.length > 0);
-        if (!favs.length) {
-            button.textContent = "☆ Pick your " + abbr(state.league) + " teams";
-        } else {
-            button.textContent = "★ " + (first ? first.name : favs[0]) +
-                (favs.length > 1 ? " +" + (favs.length - 1) : "");
-        }
+        star.setAttribute("aria-hidden", "true");
+        button.replaceChildren(star, favs.length ?
+            name + (favs.length > 1 ? " +" + (favs.length - 1) : "") :
+            "Pick your " + abbr(state.league) + " teams");
+        button.setAttribute("aria-label", favs.length ?
+            "Your " + abbr(state.league) + " teams: " + name +
+                (favs.length > 1 ? " and " + (favs.length - 1) + " more" : "") :
+            "Pick your " + abbr(state.league) + " teams");
     }
 
     function setFavorites(favs) {
@@ -212,7 +217,8 @@
 
         if (game.state === "in") {
             left = el("span", "live");
-            left.append(el("span", "dot"), game.status || "Live");
+            left.append(el("span", "dot"), el("span", "visually-hidden", "Live: "),
+                game.status || "Live");
         } else {
             left = el("span", null, game.state === "pre" ? startText(game) : game.status);
         }
@@ -260,6 +266,9 @@
                     "Retrying in 30 seconds."));
             } else {
                 var grid = el("div", "grid");
+                grid.setAttribute("aria-label", "Loading " + abbr(state.league) + " scores");
+                grid.setAttribute("aria-busy", "true");
+                grid.setAttribute("role", "status");
                 for (var i = 0; i < 4; i += 1) { grid.appendChild(el("div", "skeleton")); }
                 list.replaceChildren(grid);
             }
@@ -326,6 +335,7 @@
                 state.updatedAt = Date.now();
                 render();
                 renderMeta();
+                announceOnce(summary(games));
             })
             .catch(function() {
                 if (league !== state.league) { return; }
@@ -333,7 +343,22 @@
                 state.failed = true;
                 if (state.games === null) { render(); }
                 renderMeta();
+                announceOnce("Couldn't reach the scoreboard. Retrying in 30 seconds.");
             });
+    }
+
+    // Screen readers hear one line when a sport loads, not every 30-second refresh.
+    function announceOnce(text) {
+        if (state.announced) { return; }
+        state.announced = true;
+        $("announcer").textContent = text;
+    }
+
+    function summary(games) {
+        var live = games.filter(function(g) { return g.state === "in"; }).length;
+        if (!games.length) { return "No " + abbr(state.league) + " games today."; }
+        return abbr(state.league) + ": " + games.length +
+            (games.length === 1 ? " game" : " games") + (live ? ", " + live + " live." : ".");
     }
 
     function select(league) {
@@ -343,6 +368,8 @@
         state.games = null;
         state.failed = false;
         state.updatedAt = null;
+        state.announced = false;
+        $("announcer").textContent = "";
 
         tabs.forEach(function(tab) {
             if (tab.hash === "#" + league) {
@@ -373,13 +400,17 @@
 
     // Nothing loads until a sport is picked: a link such as /#nhl opens that
     // sport directly; otherwise the page shows the four sport tiles.
-    function route() {
+    // moveFocus: after a tile, tab or title click, send focus to the new
+    // view so keyboard and screen reader users aren't left on a hidden element.
+    function route(moveFocus) {
         var league = location.hash.slice(1);
 
         document.body.classList.toggle("picking", !isLeague(league));
         if (isLeague(league)) {
             select(league);
+            if (moveFocus === true) { $("league-title").focus(); }
         } else {
+            if (moveFocus === true) { document.querySelector(".tile").focus(); }
             showTiles();
             // The title links to "#"; drop the bare "#" from the address.
             if (location.href.indexOf("#") !== -1) {
@@ -396,7 +427,7 @@
         document.title = "Latest Scores";
     }
 
-    window.addEventListener("hashchange", route);
+    window.addEventListener("hashchange", function() { route(true); });
 
     document.addEventListener("visibilitychange", function() {
         if (!document.hidden && state.league) { load(state.league); }

@@ -305,6 +305,11 @@ main {
     animation: wiggle .35s ease;
 }
 
+/* Focus moves here when a sport is picked, for screen readers; no ring needed. */
+#league-title:focus {
+    outline: none;
+}
+
 .hero h2 {
     margin: 0;
     font-size: 1.75rem;

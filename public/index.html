@@ -48,12 +48,13 @@
             <div class="hero">
                 <span id="hero-icon" class="icon"></span>
                 <div>
-                    <h2 id="league-title"></h2>
-                    <p id="meta" class="meta muted" aria-live="polite"></p>
+                    <h2 id="league-title" tabindex="-1"></h2>
+                    <p id="meta" class="meta muted"></p>
                 </div>
                 <button id="fav-button" class="fav" type="button"></button>
             </div>
             <div id="games"></div>
+            <p id="announcer" class="visually-hidden" role="status"></p>
         </main>
 
         <dialog id="picker" aria-labelledby="picker-title">
@@ -69,9 +70,9 @@
         </dialog>
 
         <footer>
-            <a href="https://apps.apple.com/au/app/latest-scores/id1550470100" target="_blank" rel="noopener">Get the app</a>
-            <a href="https://github.com/pablq/pablq-website" target="_blank" rel="noopener">Website source</a>
-            <a href="https://github.com/pablq/pablq-app" target="_blank" rel="noopener">App source</a>
+            <a href="https://apps.apple.com/au/app/latest-scores/id1550470100" target="_blank" rel="noopener">Get the app<span class="visually-hidden"> (opens in new tab)</span></a>
+            <a href="https://github.com/pablq/pablq-website" target="_blank" rel="noopener">Website source<span class="visually-hidden"> (opens in new tab)</span></a>
+            <a href="https://github.com/pablq/pablq-app" target="_blank" rel="noopener">App source<span class="visually-hidden"> (opens in new tab)</span></a>
             <button id="relic" class="relic" type="button" aria-pressed="false"
                     aria-label="Notebook mode" title="Where it all started">
                 <img src="/favicon.ico" width="16" height="16" alt="">

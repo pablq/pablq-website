@@ -82,19 +82,15 @@
         return node;
     }
 
+    // Just a star: filled once you follow a team in this league.
     function renderFavButton() {
+        if (!state.league) { return; }
         var button = $("fav-button"),
             favs = favoritesFor(state.league),
-            first = findTeam(state.league, favs[0]);
+            first = findTeam(state.league, favs[0]),
+            name = first ? first.name : favs[0];
 
-        var name = first ? first.name : favs[0],
-            star = el("span", null, favs.length ? "★ " : "☆ ");
-
-        button.classList.toggle("set", favs.length > 0);
-        star.setAttribute("aria-hidden", "true");
-        button.replaceChildren(star, favs.length ?
-            name + (favs.length > 1 ? " +" + (favs.length - 1) : "") :
-            "Pick your " + abbr(state.league) + " teams");
+        button.textContent = favs.length ? "★" : "☆";
         button.setAttribute("aria-label", favs.length ?
             "Your " + abbr(state.league) + " teams: " + name +
                 (favs.length > 1 ? " and " + (favs.length - 1) + " more" : "") :
@@ -154,12 +150,9 @@
         return node;
     }
 
+    // One name per team: "Blackhawks", not "Chicago Blackhawks".
     function teamName(team) {
-        // Some teams have no city, e.g. location and name are both "Athletics".
-        if (team.location === team.name) { return el("span", "name", team.name); }
-        var name = el("span", "name", team.location + " ");
-        name.appendChild(el("small", null, team.name));
-        return name;
+        return el("span", "name", team.name || team.location);
     }
 
     // Each icon carries the SVG plus the original hand-drawn PNGs for notebook mode.
@@ -217,8 +210,7 @@
 
         if (game.state === "in") {
             left = el("span", "live");
-            left.append(el("span", "dot"), el("span", "visually-hidden", "Live: "),
-                game.status || "Live");
+            left.append(el("span", "visually-hidden", "Live: "), game.status || "Live");
         } else {
             left = el("span", null, game.state === "pre" ? startText(game) : game.status);
         }
@@ -232,12 +224,6 @@
         link.target = "_blank";
         link.rel = "noopener";
         link.append(status, teamRow(game, "away"), teamRow(game, "home"));
-
-        if (game.state !== "pre" && game.notes.length) {
-            var notes = el("p", "notes");
-            game.notes.forEach(function(note) { notes.appendChild(el("span", null, note)); });
-            link.appendChild(notes);
-        }
         link.appendChild(el("span", "visually-hidden", " (opens in new tab)"));
         return link;
     }
@@ -288,36 +274,37 @@
                 (groups[name] = groups[name] || []).push(game);
             });
 
+        // Groups follow each other with a little extra space and no headers:
+        // each card already shows whether it's live, later or final.
         list.replaceChildren.apply(list, order.filter(function(name) {
             return groups[name];
         }).map(function(name) {
-            var section = el("section"),
-                grid = el("div", "grid");
-
+            var grid = el("div", "grid");
             groups[name].forEach(function(game) {
                 grid.appendChild(card(game));
             });
-            section.append(el("h3", "group-title", name), grid);
-            return section;
+            return grid;
         }));
     }
 
-    function renderMeta() {
-        var meta = $("meta"),
-            live = (state.games || []).filter(function(g) { return g.state === "in"; }).length,
-            parts = [];
+    // Scores refresh on their own, so freshness is only mentioned when it's
+    // bad news: a refresh failed and the scores on screen are getting old.
+    function renderStale() {
+        var note = $("stale"),
+            stale = state.failed && state.games !== null;
 
-        if (state.failed && state.games) {
-            parts.push("Update failed · retrying");
-        } else if (state.updatedAt) {
-            var minutes = Math.floor((Date.now() - state.updatedAt) / 60000);
-            parts.push("Updated " + (minutes < 1 ? "just now" : minutes + " min ago"));
-        }
-        if (live) { parts.push(live + " live"); }
+        note.hidden = !stale;
+        list.classList.toggle("faded", stale);
+        tabs.forEach(function(tab) {
+            tab.classList.toggle("stale", stale && tab.hash === "#" + state.league);
+        });
+        if (!stale) { return; }
 
-        meta.replaceChildren();
-        if (live) { meta.appendChild(el("span", "dot")); }
-        meta.append(parts.join(" · "));
+        var minutes = Math.floor((Date.now() - state.updatedAt) / 60000),
+            age = minutes < 1 ? "just now" :
+                minutes < 60 ? minutes + " min ago" :
+                Math.floor(minutes / 60) + " h ago";
+        note.textContent = "Last updated " + age + " · Tap to refresh";
     }
 
     // Data
@@ -334,7 +321,7 @@
                 state.failed = false;
                 state.updatedAt = Date.now();
                 render();
-                renderMeta();
+                renderStale();
                 announceOnce(summary(games));
             })
             .catch(function() {
@@ -342,7 +329,7 @@
                 // Keep scores already on screen; the next poll will replace them.
                 state.failed = true;
                 if (state.games === null) { render(); }
-                renderMeta();
+                renderStale();
                 announceOnce("Couldn't reach the scoreboard. Retrying in 30 seconds.");
             });
     }
@@ -362,8 +349,6 @@
     }
 
     function select(league) {
-        var hero = $("hero-icon");
-
         state.league = league;
         state.games = null;
         state.failed = false;
@@ -381,20 +366,15 @@
 
         $("league-title").textContent = abbr(league);
         document.title = abbr(league) + " · Latest Scores";
-        setIcon(hero, league);
-        hero.classList.remove("wiggle");
-        void hero.offsetWidth; // restart the animation
-        hero.classList.add("wiggle");
 
         renderFavButton();
         render();
-        renderMeta();
+        renderStale();
         load(league);
 
         clearInterval(timer);
         timer = setInterval(function() {
             if (!document.hidden) { load(league); }
-            renderMeta();
         }, REFRESH_MS);
     }
 
@@ -433,10 +413,8 @@
         if (!document.hidden && state.league) { load(state.league); }
     });
 
-    $("today").textContent = new Date().toLocaleDateString([], {
-        weekday: "short",
-        month: "short",
-        day: "numeric"
+    $("stale").addEventListener("click", function() {
+        if (state.league) { load(state.league); }
     });
 
     fetch("/data/teams.json")

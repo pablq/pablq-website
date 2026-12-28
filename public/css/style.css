@@ -12,8 +12,6 @@ html.notebook {
     --muted: #5e5a52;
     --line: #dedbd2;
     --live: #9a5a00;
-    --lit: #17191f;          /* lit segments of the LS mark */
-    --ghost: #dedbd2;        /* unlit segments */
     --shadow: 0 1px 2px rgb(40 32 16 / 6%), 0 4px 14px rgb(40 32 16 / 6%);
     --shadow-lift: 0 2px 4px rgb(40 32 16 / 8%), 0 10px 28px rgb(40 32 16 / 12%);
     --hover: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -29,8 +27,6 @@ html.notebook {
         --muted: #a19e96;
         --line: #2b2e36;
         --live: #ffc14d;
-        --lit: #ffc14d;
-        --ghost: #2b2e36;
         --shadow: 0 1px 2px rgb(0 0 0 / 30%);
         --shadow-lift: 0 2px 4px rgb(0 0 0 / 35%), 0 10px 28px rgb(0 0 0 / 35%);
 
@@ -119,40 +115,35 @@ main {
 
 .bar {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
-    padding: 14px 20px 0;
-}
-
-/* The LS mark beside the site name. */
-.brand {
-    flex: none;
-    align-self: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    background: var(--card);
-    box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.brand .on {
-    fill: var(--lit);
-}
-
-.brand .off {
-    fill: var(--ghost);
+    padding: 10px 14px 0 16px;
 }
 
 .bar h1 {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 800;
-    letter-spacing: -.02em;
+    font-size: 1.05rem;
+    font-weight: 700;
 }
 
+/* In a league, the title is the way home: "‹ Latest Scores". */
 .bar h1 a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 4px;
     color: inherit;
     text-decoration: none;
+}
+
+.bar h1 a::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border: solid currentColor;
+    border-width: 0 0 2.5px 2.5px;
+    transform: rotate(45deg);
 }
 
 .bar h1 a:hover {
@@ -160,36 +151,60 @@ main {
     text-underline-offset: 3px;
 }
 
-.bar span {
-    font-size: .85rem;
+/* The favorites star. */
+.fav {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+
+    background: none;
+    border: none;
+    border-radius: 50%;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.fav:hover {
+    background: var(--hover);
 }
 
 .tabs {
     display: flex;
-    padding: 6px 12px 0;
+    padding: 2px 12px 0;
 }
 
 .tab {
+    position: relative;
     flex: 1;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+    justify-content: center;
     padding: 8px 4px 10px;
 
-    border-bottom: 3px solid transparent;
+    border-bottom: 2px solid transparent;
     color: var(--muted);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .1em;
     text-decoration: none;
 
     transition: color .2s ease, border-color .2s ease;
 }
 
 .tab .icon {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
+}
+
+/* Amber dot on the sport whose scores couldn't refresh. */
+.tab.stale::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 14px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--live);
 }
 
 .tab:hover {
@@ -221,27 +236,22 @@ button:focus-visible {
 
 .tile {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
     aspect-ratio: 1;
 
     background: var(--card);
-    border-radius: 20px;
+    border-radius: 22px;
     box-shadow: var(--shadow);
     color: var(--ink);
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: .1em;
     text-decoration: none;
 
     transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .tile .icon {
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
 }
 
 .tile:focus-visible {
@@ -254,8 +264,37 @@ body.picking .tiles {
 }
 
 body.picking .tabs,
-body.picking .hero,
-body.picking #games {
+body.picking .fav,
+body.picking #games,
+body.picking .stale-note {
+    display: none;
+}
+
+/* Home: the title is just the page's name, big, with no way "back". */
+body.picking .top {
+    position: static;
+    border-bottom: none;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.picking .bar {
+    padding: 28px 20px 4px;
+}
+
+body.picking .bar h1 {
+    font-size: 2.1rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+
+body.picking .bar h1 a {
+    padding: 0;
+    pointer-events: none;
+}
+
+body.picking .bar h1 a::before {
     display: none;
 }
 
@@ -281,28 +320,11 @@ html.notebook .tile:hover .icon {
     background-image: var(--retro-active);
 }
 
-/* League heading */
+/* Games */
 
 main {
     flex: 1;
-    padding: 20px 20px 40px;
-}
-
-.hero {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 6px;
-}
-
-#hero-icon {
-    flex: none;
-    width: 56px;
-    height: 56px;
-}
-
-#hero-icon.wiggle {
-    animation: wiggle .35s ease;
+    padding: 16px 16px 40px;
 }
 
 /* Focus moves here when a sport is picked, for screen readers; no ring needed. */
@@ -310,54 +332,30 @@ main {
     outline: none;
 }
 
-.hero h2 {
-    margin: 0;
-    font-size: 1.75rem;
-    letter-spacing: -.02em;
+/* Groups (your teams, live, later, final) are told apart by space alone. */
+#games {
+    display: grid;
+    gap: 22px;
 }
 
-.meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 1.2em;
-    margin: 2px 0 0;
-    font-size: .85rem;
+#games.faded .game {
+    opacity: .5;
 }
 
-.fav {
-    flex: none;
-    margin-left: auto;
-    padding: 7px 14px;
-
+.stale-note {
+    display: block;
+    margin: -4px auto 12px;
+    padding: 4px 10px;
     background: none;
-    border: 1.5px solid var(--muted);
-    border-radius: 999px;
+    border: none;
     color: var(--muted);
     font: inherit;
-    font-size: .85rem;
-    font-weight: 700;
+    font-size: .8rem;
     cursor: pointer;
 }
 
-.fav.set {
-    border-color: var(--ink);
+.stale-note:hover {
     color: var(--ink);
-}
-
-.fav:hover {
-    background: var(--hover);
-}
-
-/* Games */
-
-.group-title {
-    margin: 22px 4px 8px;
-    color: var(--muted);
-    font-size: .72rem;
-    font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
 }
 
 .grid {
@@ -390,79 +388,57 @@ main {
 .game.mine {
     position: relative;
     overflow: hidden;
-    padding-top: 18px;
+    padding-top: 16px;
 }
 
 .game.mine::before {
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: 6px;
+    height: 4px;
     background: linear-gradient(90deg, var(--c1) 0 65%, var(--c2) 65%);
     /* outlines black or white halves against the card */
     box-shadow: inset 0 -1px 0 rgb(128 128 128 / 35%);
 }
 
 .status {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     color: var(--muted);
     font-size: .72rem;
-    font-weight: 600;
-    letter-spacing: .02em;
+    letter-spacing: .03em;
     text-transform: uppercase;
 }
 
 .status .live {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     color: var(--live);
-}
-
-.dot {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--live);
-    box-shadow: 0 0 6px color-mix(in srgb, var(--live) 60%, transparent);
-    animation: pulse 1.6s ease-in-out infinite;
+    font-weight: 700;
 }
 
 .row {
     display: grid;
-    grid-template-columns: 12px 1fr auto;
+    grid-template-columns: 10px 1fr auto;
     align-items: center;
-    gap: 10px;
-    padding: 3px 0;
+    gap: 9px;
+    padding: 2px 0;
 }
 
 /* Primary and secondary team colors; the ring keeps white or black halves visible. */
 .chip {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 3px;
     background: linear-gradient(135deg, var(--c1, var(--line)) 50%, var(--c2, var(--line)) 50%);
     box-shadow: inset 0 0 0 1px rgb(128 128 128 / 35%);
 }
 
 .name {
-    font-weight: 600;
-}
-
-.name small {
-    color: var(--muted);
-    font-size: .8em;
     font-weight: 500;
 }
 
 .score {
     padding: 0 4px;
     border-radius: 6px;
-    font-size: 1.3rem;
+    font-size: 1.15rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -474,28 +450,12 @@ main {
 .row.lost .name,
 .row.lost .score {
     color: var(--muted);
-    font-weight: 500;
-}
-
-.notes {
-    margin: 8px 0 0;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: .8rem;
-}
-
-.notes span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Loading, empty and error states */
 
 .skeleton {
-    height: 98px;
+    height: 82px;
     border-radius: 14px;
     background: linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%) 0 0 / 200% 100%;
     animation: shimmer 1.2s linear infinite;
@@ -681,28 +641,6 @@ footer a:hover {
     }
 }
 
-@media (max-width: 520px) {
-    .hero {
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    #hero-icon {
-        width: 44px;
-        height: 44px;
-    }
-
-    .hero h2 {
-        font-size: 1.5rem;
-    }
-
-    .fav {
-        margin-left: 0;
-        order: 3;
-        width: 100%;
-    }
-}
-
 /* Toast */
 
 .toast {
@@ -757,19 +695,8 @@ html.notebook .tab .icon {
 }
 
 html.notebook .tab[aria-current="page"] .icon,
-html.notebook .tab:hover .icon,
-html.notebook #hero-icon {
+html.notebook .tab:hover .icon {
     background-image: var(--retro-active);
-}
-
-html.notebook #hero-icon {
-    width: 92px;
-    height: 64px;
-    transform: rotate(-6deg);
-}
-
-html.notebook .fav {
-    background-color: var(--paper);
 }
 
 html.notebook .empty .icon {
@@ -780,11 +707,6 @@ html.notebook .empty .icon {
     html.notebook body {
         --margin: 8px;
     }
-
-    html.notebook #hero-icon {
-        width: 72px;
-        height: 50px;
-    }
 }
 
 @keyframes toast {
@@ -793,20 +715,12 @@ html.notebook .empty .icon {
     to { opacity: 0; }
 }
 
-@keyframes pulse {
-    50% { opacity: .35; }
-}
-
 @keyframes flash {
     from { background: color-mix(in srgb, var(--ink) 15%, transparent); }
 }
 
 @keyframes shimmer {
     to { background-position: -200% 0; }
-}
-
-@keyframes wiggle {
-    40% { transform: rotate(-10deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

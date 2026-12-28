@@ -1,16 +1,42 @@
+/* Tokens */
+
 :root {
     --paper: #f6f3ee;
     --card: #fffdf9;
     --ink: #1c1b1a;
-    --muted: #77716a;
+    --muted: #6b655e;
     --line: #e6e0d6;
-    --red: #e10600;
-    --radius: 16px;
-    --shadow: 0 1px 2px rgb(28 27 26 / 6%), 0 4px 16px rgb(28 27 26 / 6%);
-    --shadow-lift: 0 2px 4px rgb(28 27 26 / 8%), 0 12px 32px rgb(28 27 26 / 12%);
+    --live: #d70f25;
+    --shadow: 0 1px 2px rgb(28 27 26 / 6%), 0 4px 14px rgb(28 27 26 / 5%);
+    --shadow-lift: 0 2px 4px rgb(28 27 26 / 8%), 0 10px 28px rgb(28 27 26 / 12%);
+    --hover: color-mix(in srgb, var(--ink) 6%, transparent);
 
-    color-scheme: light;
+    color-scheme: light dark;
 }
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --paper: #16181d;
+        --card: #20232a;
+        --ink: #ece8e1;
+        --muted: #a39d94;
+        --line: #2e323a;
+        --live: #ff5c6b;
+        --shadow: 0 0 0 1px rgb(255 255 255 / 4%);
+        --shadow-lift: 0 0 0 1px rgb(255 255 255 / 10%);
+    }
+
+    /* Black and navy team colors vanish on the dark card; lift them to charcoal. */
+    @supports (color: oklch(from red l c h)) {
+        .chip,
+        .game.mine::before {
+            --c1-lit: oklch(from var(--c1, var(--line)) max(l, .42) c h);
+            --c2-lit: oklch(from var(--c2, var(--line)) max(l, .42) c h);
+        }
+    }
+}
+
+/* Base */
 
 * {
     box-sizing: border-box;
@@ -21,9 +47,6 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 32px;
-    padding: 48px 20px 32px;
 
     background: var(--paper);
     color: var(--ink);
@@ -31,189 +54,444 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-.subtle {
+.muted {
     color: var(--muted);
-    font-size: .9rem;
 }
 
-/* Header */
-
-.masthead {
-    text-align: center;
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.masthead h1 {
-    margin: 0;
-    font-size: clamp(2rem, 6vw, 3rem);
-    font-weight: 800;
-    letter-spacing: -.03em;
+/* League icons are SVG masks, so they take the color of the text around them. */
+.icon {
+    display: block;
+    background: currentColor;
+    -webkit-mask: var(--img) center / contain no-repeat;
+    mask: var(--img) center / contain no-repeat;
 }
 
-.masthead p {
-    margin: 6px 0 0;
+/* Header and league tabs */
+
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
 }
 
-/* Sport picker */
-
-.sports {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+.bar,
+.tabs,
+main {
     width: 100%;
     max-width: 880px;
+    margin: 0 auto;
 }
 
-.sport {
+.bar {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 14px 20px 0;
+}
+
+.bar h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+
+.bar span {
+    font-size: .85rem;
+}
+
+.tabs {
+    display: flex;
+    padding: 6px 12px 0;
+}
+
+.tab {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: 24px 12px 16px;
+    gap: 4px;
+    padding: 8px 4px 10px;
 
-    background: var(--card);
-    border: 2px solid transparent;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-decoration: none;
+
+    transition: color .2s ease, border-color .2s ease;
+}
+
+.tab .icon {
+    width: 30px;
+    height: 30px;
+}
+
+.tab:hover {
     color: var(--ink);
+}
+
+.tab[aria-current="page"] {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+.tab:focus-visible,
+.game:focus-visible,
+button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* League heading */
+
+main {
+    flex: 1;
+    padding: 20px 20px 40px;
+}
+
+.hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 6px;
+}
+
+#hero-icon {
+    flex: none;
+    width: 56px;
+    height: 56px;
+}
+
+#hero-icon.wiggle {
+    animation: wiggle .35s ease;
+}
+
+.hero h2 {
+    margin: 0;
+    font-size: 1.75rem;
+    letter-spacing: -.02em;
+}
+
+.meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 1.2em;
+    margin: 2px 0 0;
+    font-size: .85rem;
+}
+
+.fav {
+    flex: none;
+    margin-left: auto;
+    padding: 7px 14px;
+
+    background: none;
+    border: 1.5px solid var(--muted);
+    border-radius: 999px;
+    color: var(--muted);
     font: inherit;
-    cursor: pointer;
-
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-}
-
-.sport:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-lift);
-}
-
-.sport:active {
-    transform: translateY(0) scale(.98);
-}
-
-.sport:focus-visible {
-    outline: 3px solid var(--red);
-    outline-offset: 3px;
-}
-
-.sport[aria-pressed="true"] {
-    border-color: var(--red);
-}
-
-.art {
-    width: 100%;
-    height: 72px;
-    background: var(--img) center / contain no-repeat;
-    /* drops the sketch's paper texture into the card colour */
-    mix-blend-mode: multiply;
-}
-
-.sport:hover .art,
-.sport[aria-pressed="true"] .art {
-    background-image: var(--img-active);
-}
-
-.label {
     font-size: .85rem;
     font-weight: 700;
+    cursor: pointer;
+}
+
+.fav.set {
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+.fav:hover {
+    background: var(--hover);
+}
+
+/* Games */
+
+.group-title {
+    margin: 22px 4px 8px;
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 700;
     letter-spacing: .12em;
+    text-transform: uppercase;
 }
 
-.sport[aria-pressed="true"] .label {
-    color: var(--red);
-}
-
-/* Results */
-
-#results {
-    width: 100%;
-    max-width: 880px;
-    animation: rise .3s ease both;
-}
-
-.results-bar {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    padding: 0 4px;
-}
-
-.results-bar h2 {
-    margin: 0;
-    font-size: 1.25rem;
-}
-
-#games {
+.grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+    gap: 10px;
 }
 
-.game a,
-.game.message {
+.game {
     display: block;
-    height: 100%;
-    padding: 16px 18px;
+    padding: 12px 14px;
 
     background: var(--card);
-    border-radius: 12px;
+    border-radius: 14px;
     box-shadow: var(--shadow);
     color: inherit;
     text-decoration: none;
 
-    transition: box-shadow .2s ease, transform .2s ease;
+    transition: transform .2s ease, box-shadow .2s ease;
 }
 
-.game a:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
+/* A favorite's card carries a stripe in that team's two colors. */
+.game.mine {
+    position: relative;
+    overflow: hidden;
+    padding-top: 18px;
 }
 
-.game.message {
-    grid-column: 1 / -1;
-    text-align: center;
+.game.mine::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 6px;
+    background: linear-gradient(90deg, var(--c1-lit, var(--c1)) 0 65%, var(--c2-lit, var(--c2)) 65%);
+    /* outlines black or white halves against the card */
+    box-shadow: inset 0 -1px 0 rgb(128 128 128 / 35%);
+}
+
+.status {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
     color: var(--muted);
-}
-
-.headline {
-    margin: 0 0 6px;
-    font-weight: 650;
-    line-height: 1.35;
-}
-
-.detail {
-    margin: 2px 0 0;
-    color: var(--muted);
-    font-size: .875rem;
-}
-
-.game.chicago a {
-    box-shadow: inset 4px 0 0 var(--red), var(--shadow);
-}
-
-.game.chicago .headline::after {
-    content: "Chicago";
-    margin-left: 8px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--red);
-    color: white;
-    font-size: .7rem;
+    font-size: .75rem;
     font-weight: 700;
     letter-spacing: .04em;
-    vertical-align: 2px;
+    text-transform: uppercase;
 }
 
-/* Loading placeholders */
+.status .live {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--live);
+}
 
-.game.skeleton {
-    height: 84px;
-    border-radius: 12px;
+.dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--live);
+    animation: pulse 1.6s ease-in-out infinite;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 0;
+}
+
+/* Primary and secondary team colors; the ring keeps white or black halves visible. */
+.chip {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: linear-gradient(135deg, var(--c1-lit, var(--c1, var(--line))) 50%,
+                                         var(--c2-lit, var(--c2, var(--line))) 50%);
+    box-shadow: inset 0 0 0 1px rgb(128 128 128 / 35%);
+}
+
+.name {
+    font-weight: 600;
+}
+
+.name small {
+    color: var(--muted);
+    font-size: .8em;
+    font-weight: 500;
+}
+
+.score {
+    padding: 0 4px;
+    border-radius: 6px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.score.changed {
+    animation: flash 1.2s ease-out;
+}
+
+.row.lost .name,
+.row.lost .score {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.notes {
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .8rem;
+}
+
+.notes span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Loading, empty and error states */
+
+.skeleton {
+    height: 98px;
+    border-radius: 14px;
     background: linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%) 0 0 / 200% 100%;
     animation: shimmer 1.2s linear infinite;
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px;
+    text-align: center;
+}
+
+.empty .icon {
+    width: 120px;
+    height: 84px;
+    margin-bottom: 16px;
+    color: var(--ink);
+    opacity: .2;
+}
+
+.empty p {
+    margin: 0;
+}
+
+.empty .headline {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+/* Favorite team picker */
+
+dialog {
+    width: min(560px, calc(100% - 32px));
+    max-height: min(640px, calc(100% - 64px));
+    padding: 0;
+
+    background: var(--card);
+    border: none;
+    border-radius: 18px;
+    box-shadow: var(--shadow-lift);
+    color: var(--ink);
+}
+
+dialog[open] {
+    display: flex;
+}
+
+dialog::backdrop {
+    background: rgb(0 0 0 / 40%);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+/* Only the team list scrolls; the title and actions stay in view. */
+dialog form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: 20px;
+}
+
+dialog h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+dialog p {
+    margin: 4px 0 14px;
+    font-size: .85rem;
+}
+
+.team-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+    gap: 2px 12px;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0 -8px;
+    padding: 0 8px;
+}
+
+.team-option {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.team-option:hover {
+    background: var(--hover);
+}
+
+.team-option input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+}
+
+.picker-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.text-button {
+    padding: 8px 4px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.done {
+    padding: 9px 22px;
+    background: var(--ink);
+    border: none;
+    border-radius: 999px;
+    color: var(--paper);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 /* Footer */
@@ -223,9 +501,8 @@ footer {
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px 24px;
-    margin-top: auto;
-    padding-top: 24px;
-    font-size: .875rem;
+    padding: 24px 20px 32px;
+    font-size: .85rem;
 }
 
 footer a {
@@ -234,33 +511,53 @@ footer a {
 }
 
 footer a:hover {
-    color: var(--red);
+    color: var(--ink);
 }
 
-/* Small screens */
-
-@media (max-width: 600px) {
-    body {
-        padding-top: 32px;
-        gap: 24px;
+/* Hover lift only where there is a real pointer. */
+@media (hover: hover) {
+    .game:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lift);
     }
+}
 
-    .sports {
-        grid-template-columns: repeat(2, 1fr);
+@media (max-width: 520px) {
+    .hero {
+        flex-wrap: wrap;
         gap: 12px;
     }
 
-    .art {
-        height: 56px;
+    #hero-icon {
+        width: 44px;
+        height: 44px;
     }
+
+    .hero h2 {
+        font-size: 1.5rem;
+    }
+
+    .fav {
+        margin-left: 0;
+        order: 3;
+        width: 100%;
+    }
+}
+
+@keyframes pulse {
+    50% { opacity: .35; }
+}
+
+@keyframes flash {
+    from { background: color-mix(in srgb, var(--ink) 15%, transparent); }
 }
 
 @keyframes shimmer {
     to { background-position: -200% 0; }
 }
 
-@keyframes rise {
-    from { opacity: 0; transform: translateY(8px); }
+@keyframes wiggle {
+    40% { transform: rotate(-10deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

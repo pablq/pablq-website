@@ -6,42 +6,57 @@
         <title>Latest Scores</title>
         <meta name="description" content="Get current scores for today's games">
         <meta name="author" content="pablq">
-        <meta name="theme-color" content="#f6f3ee">
+        <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
+        <meta name="apple-itunes-app" content="app-id=1550470100">
         <link rel="icon" href="/favicon.ico" type="image/x-icon">
         <link rel="stylesheet" href="/css/style.css">
     </head>
     <body>
-        <header class="masthead">
-            <h1>Latest Scores</h1>
-            <p id="today" class="subtle"></p>
+        <header class="top">
+            <div class="bar">
+                <h1>Latest Scores</h1>
+                <span id="today" class="muted"></span>
+            </div>
+            <nav class="tabs" aria-label="Leagues">
+                <a class="tab" href="#mlb">
+                    <span class="icon" style="--img: url(/img/baseball.svg)"></span>MLB
+                </a>
+                <a class="tab" href="#nhl">
+                    <span class="icon" style="--img: url(/img/puck.svg)"></span>NHL
+                </a>
+                <a class="tab" href="#nfl">
+                    <span class="icon" style="--img: url(/img/football.svg)"></span>NFL
+                </a>
+                <a class="tab" href="#nba">
+                    <span class="icon" style="--img: url(/img/basketball.svg)"></span>NBA
+                </a>
+            </nav>
         </header>
 
-        <nav class="sports" aria-label="Choose a league">
-            <button class="sport" data-league="mlb" aria-pressed="false">
-                <span class="art" style="--img: url(/img/baseball.png); --img-active: url(/img/baseball_active.png)"></span>
-                <span class="label">MLB</span>
-            </button>
-            <button class="sport" data-league="nhl" aria-pressed="false">
-                <span class="art" style="--img: url(/img/puck.png); --img-active: url(/img/puck_active.png)"></span>
-                <span class="label">NHL</span>
-            </button>
-            <button class="sport" data-league="nfl" aria-pressed="false">
-                <span class="art" style="--img: url(/img/football.png); --img-active: url(/img/football_active.png)"></span>
-                <span class="label">NFL</span>
-            </button>
-            <button class="sport" data-league="nba" aria-pressed="false">
-                <span class="art" style="--img: url(/img/basketball.png); --img-active: url(/img/basketball_active.png)"></span>
-                <span class="label">NBA</span>
-            </button>
-        </nav>
-
-        <main id="results" hidden>
-            <div class="results-bar">
-                <h2 id="results-title"></h2>
-                <span id="updated" class="subtle" aria-live="polite"></span>
+        <main>
+            <div class="hero">
+                <span id="hero-icon" class="icon"></span>
+                <div>
+                    <h2 id="league-title"></h2>
+                    <p id="meta" class="meta muted" aria-live="polite"></p>
+                </div>
+                <button id="fav-button" class="fav" type="button"></button>
             </div>
-            <ul id="games"></ul>
+            <div id="games"></div>
         </main>
+
+        <dialog id="picker" aria-labelledby="picker-title">
+            <form method="dialog">
+                <h2 id="picker-title"></h2>
+                <p class="muted">Games with your teams are pinned to the top.</p>
+                <div id="team-list" class="team-list"></div>
+                <div class="picker-actions">
+                    <button id="picker-clear" class="text-button" type="button">Clear</button>
+                    <button class="done" value="done">Done</button>
+                </div>
+            </form>
+        </dialog>
 
         <footer>
             <a href="https://apps.apple.com/au/app/latest-scores/id1550470100" target="_blank" rel="noopener">Get the app</a>

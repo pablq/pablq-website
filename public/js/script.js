@@ -3,150 +3,406 @@
     "use strict";
 
     var REFRESH_MS = 30000,
-        leagueNames = { mlb: "Baseball", nhl: "Hockey", nfl: "Football", nba: "Basketball" },
-        buttons = document.querySelectorAll(".sport"),
-        results = document.getElementById("results"),
-        title = document.getElementById("results-title"),
-        updated = document.getElementById("updated"),
-        list = document.getElementById("games"),
-        current = null,
+        LEAGUES = {
+            mlb: { title: "Baseball", sport: "baseball", img: "/img/baseball.svg" },
+            nhl: { title: "Hockey", sport: "hockey", img: "/img/puck.svg" },
+            nfl: { title: "Football", sport: "football", img: "/img/football.svg" },
+            nba: { title: "Basketball", sport: "basketball", img: "/img/basketball.svg" }
+        },
+        $ = function(id) { return document.getElementById(id); },
+        tabs = document.querySelectorAll(".tab"),
+        list = $("games"),
+        picker = $("picker"),
+        state = {
+            league: null,
+            games: null,        // games for state.league; null while loading
+            failed: false,
+            updatedAt: null,
+            scores: {},         // "gameId:side" -> last score shown, for change flashes
+            teams: {},          // league -> [{ abbr, location, name, color, alt }]
+            favorites: read("ls.favorites", {})
+        },
         timer = null;
+
+    // Storage (fails quietly in private modes that block it)
+
+    function read(key, fallback) {
+        try {
+            var value = JSON.parse(localStorage.getItem(key));
+            return value === null ? fallback : value;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function write(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) { /* not persisted */ }
+    }
+
+    function isLeague(league) {
+        return Object.prototype.hasOwnProperty.call(LEAGUES, league);
+    }
+
+    // Favorites and team colors
+
+    function favoritesFor(league) {
+        return state.favorites[league] || [];
+    }
+
+    // The favorite playing in this game (the one picked first, if both are).
+    function favoriteIn(game) {
+        var favs = favoritesFor(state.league),
+            rank = function(t) {
+                var i = favs.indexOf(t.abbr);
+                return i < 0 ? Infinity : i;
+            },
+            team = rank(game.away) <= rank(game.home) ? game.away : game.home;
+        return rank(team) < Infinity ? team : null;
+    }
+
+    function findTeam(league, abbr) {
+        return (state.teams[league] || []).find(function(t) { return t.abbr === abbr; });
+    }
+
+    // Sets --c1/--c2 to a team's primary and secondary colors.
+    function paintTeamColors(node, league, abbr) {
+        var team = findTeam(league, abbr),
+            valid = function(hex) { return /^[0-9a-f]{6}$/i.test(hex || ""); };
+
+        if (!team || !valid(team.color)) { return node; }
+        node.style.setProperty("--c1", "#" + team.color);
+        node.style.setProperty("--c2", "#" + (valid(team.alt) ? team.alt : team.color));
+        return node;
+    }
+
+    function renderFavButton() {
+        var button = $("fav-button"),
+            favs = favoritesFor(state.league),
+            first = findTeam(state.league, favs[0]);
+
+        button.classList.toggle("set", favs.length > 0);
+        if (!favs.length) {
+            button.textContent = "☆ Pick your " + state.league.toUpperCase() + " teams";
+        } else {
+            button.textContent = "★ " + (first ? first.name : favs[0]) +
+                (favs.length > 1 ? " +" + (favs.length - 1) : "");
+        }
+    }
+
+    function setFavorites(favs) {
+        state.favorites[state.league] = favs;
+        write("ls.favorites", state.favorites);
+        renderFavButton();
+        render();
+    }
+
+    function openPicker() {
+        var teamList = $("team-list"),
+            favs = favoritesFor(state.league);
+
+        $("picker-title").textContent = "Your " + state.league.toUpperCase() + " teams";
+        teamList.replaceChildren.apply(teamList, (state.teams[state.league] || []).map(function(t) {
+            var label = el("label", "team-option"),
+                chip = paintTeamColors(el("span", "chip"), state.league, t.abbr),
+                box = el("input");
+
+            box.type = "checkbox";
+            box.value = t.abbr;
+            box.checked = favs.indexOf(t.abbr) > -1;
+            label.append(chip, teamName(t), box);
+            return label;
+        }));
+        picker.showModal();
+    }
+
+    function bindPicker() {
+        $("team-list").addEventListener("change", function(event) {
+            var abbr = event.target.value,
+                favs = favoritesFor(state.league).filter(function(a) { return a !== abbr; });
+            // Keep pick order: when two favorites meet, the first picked sets the stripe.
+            setFavorites(event.target.checked ? favs.concat(abbr) : favs);
+        });
+
+        $("picker-clear").addEventListener("click", function() {
+            $("team-list").querySelectorAll("input").forEach(function(box) {
+                box.checked = false;
+            });
+            setFavorites([]);
+        });
+
+        $("fav-button").addEventListener("click", openPicker);
+    }
+
+    // Rendering
 
     function el(tag, className, text) {
         var node = document.createElement(tag);
         if (className) { node.className = className; }
-        if (text) { node.textContent = text; }
+        if (text !== undefined) { node.textContent = text; }
         return node;
     }
 
-    // ESPN marks winners with "^" and pads with runs of spaces.
-    function tidy(text) {
-        return String(text).replace(/\^/g, "").replace(/\s+/g, " ").trim();
+    function teamName(team) {
+        // Some teams have no city, e.g. location and name are both "Athletics".
+        if (team.location === team.name) { return el("span", "name", team.name); }
+        var name = el("span", "name", team.location + " ");
+        name.appendChild(el("small", null, team.name));
+        return name;
     }
 
-    function renderSkeleton() {
-        list.replaceChildren();
-        for (var i = 0; i < 4; i += 1) {
-            list.appendChild(el("li", "game skeleton"));
+    function icon(league) {
+        var node = el("span", "icon");
+        node.style.setProperty("--img", "url(" + LEAGUES[league].img + ")");
+        return node;
+    }
+
+    function isToday(date) {
+        return date.toDateString() === new Date().toDateString();
+    }
+
+    function startText(game) {
+        var start = new Date(game.start),
+            time = game.status === "TBD" ? "TBD" :
+                start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+        if (isToday(start)) { return time; }
+        return start.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) +
+            " · " + time;
+    }
+
+    function teamRow(game, side) {
+        var team = game[side],
+            other = game[side === "away" ? "home" : "away"],
+            row = el("div", "row"),
+            chip = paintTeamColors(el("span", "chip"), state.league, team.abbr),
+            key = game.id + ":" + side,
+            score = el("span", "score", team.score === null ? "" : String(team.score));
+
+        if (game.state === "post" && other.winner && !team.winner) {
+            row.classList.add("lost");
         }
+        if (team.score !== null && key in state.scores && state.scores[key] !== team.score) {
+            score.classList.add("changed");
+        }
+        state.scores[key] = team.score;
+
+        row.append(chip, teamName(team), score);
+        return row;
     }
 
-    function renderMessage(text) {
-        list.replaceChildren(el("li", "game message", text));
+    function card(game) {
+        var mine = favoriteIn(game),
+            link = el("a", "game"),
+            status = el("div", "status"),
+            left;
+
+        if (game.state === "in") {
+            left = el("span", "live");
+            left.append(el("span", "dot"), game.status || "Live");
+        } else {
+            left = el("span", null, game.state === "pre" ? startText(game) : game.status);
+        }
+        status.appendChild(left);
+        if (mine) {
+            link.classList.add("mine");
+            paintTeamColors(link, state.league, mine.abbr);
+        }
+
+        link.href = game.link;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.append(status, teamRow(game, "away"), teamRow(game, "home"));
+
+        if (game.state !== "pre" && game.notes.length) {
+            var notes = el("p", "notes");
+            game.notes.forEach(function(note) { notes.appendChild(el("span", null, note)); });
+            link.appendChild(notes);
+        }
+        link.appendChild(el("span", "visually-hidden", " (opens in new tab)"));
+        return link;
     }
 
-    function renderGames(games) {
-        if (!games.length) {
-            renderMessage("No games today.");
+    function emptyState(headline, detail) {
+        var box = el("div", "empty");
+        box.append(icon(state.league), el("p", "headline", headline), el("p", "muted", detail));
+        return box;
+    }
+
+    function groupOf(game) {
+        if (favoriteIn(game)) { return "Your teams"; }
+        if (game.state === "in") { return "Live"; }
+        if (game.state === "post") { return "Final"; }
+        return isToday(new Date(game.start)) ? "Later today" : "Upcoming";
+    }
+
+    function render() {
+        var games = state.games,
+            order = ["Your teams", "Live", "Later today", "Upcoming", "Final"],
+            groups = {};
+
+        if (games === null) {
+            if (state.failed) {
+                list.replaceChildren(emptyState("Couldn't reach the scoreboard.",
+                    "Retrying in 30 seconds."));
+            } else {
+                var grid = el("div", "grid");
+                for (var i = 0; i < 4; i += 1) { grid.appendChild(el("div", "skeleton")); }
+                list.replaceChildren(grid);
+            }
             return;
         }
 
-        list.replaceChildren.apply(list, games.map(function(game) {
-            var li = el("li", "game"),
-                link = el("a");
+        if (!games.length) {
+            list.replaceChildren(emptyState("No " + LEAGUES[state.league].sport + " today.",
+                "Check back tomorrow."));
+            return;
+        }
 
-            if (game.headline.indexOf("Chicago") > -1) {
-                li.classList.add("chicago");
-            }
+        games.slice()
+            .sort(function(a, b) { return new Date(a.start) - new Date(b.start); })
+            .forEach(function(game) {
+                var name = groupOf(game);
+                (groups[name] = groups[name] || []).push(game);
+            });
 
-            link.href = game.link;
-            link.target = "_blank";
-            link.rel = "noopener";
-            link.appendChild(el("p", "headline", tidy(game.headline)));
+        list.replaceChildren.apply(list, order.filter(function(name) {
+            return groups[name];
+        }).map(function(name) {
+            var section = el("section"),
+                grid = el("div", "grid");
 
-            for (var i = 1; i <= game.lineCount; i += 1) {
-                if (game["p" + i]) {
-                    link.appendChild(el("p", "detail", tidy(game["p" + i])));
-                }
-            }
-
-            li.appendChild(link);
-            return li;
+            groups[name].forEach(function(game) {
+                grid.appendChild(card(game));
+            });
+            section.append(el("h3", "group-title", name), grid);
+            return section;
         }));
     }
 
-    function load(league, isRefresh) {
+    function renderMeta() {
+        var meta = $("meta"),
+            live = (state.games || []).filter(function(g) { return g.state === "in"; }).length,
+            parts = [];
+
+        if (state.failed && state.games) {
+            parts.push("Update failed · retrying");
+        } else if (state.updatedAt) {
+            var minutes = Math.floor((Date.now() - state.updatedAt) / 60000);
+            parts.push("Updated " + (minutes < 1 ? "just now" : minutes + " min ago"));
+        }
+        if (live) { parts.push(live + " live"); }
+
+        meta.replaceChildren();
+        if (live) { meta.appendChild(el("span", "dot")); }
+        meta.append(parts.join(" · "));
+    }
+
+    // Data
+
+    function load(league) {
         fetch("/sports/" + league)
             .then(function(res) {
                 if (!res.ok) { throw new Error(res.status); }
                 return res.json();
             })
             .then(function(games) {
-                if (league !== current) { return; }
-                renderGames(games);
-                updated.textContent = "Updated " + new Date().toLocaleTimeString([], {
-                    hour: "numeric",
-                    minute: "2-digit"
-                });
+                if (league !== state.league) { return; }
+                state.games = games;
+                state.failed = false;
+                state.updatedAt = Date.now();
+                render();
+                renderMeta();
             })
             .catch(function() {
-                if (league !== current) { return; }
-                // Keep scores already on screen; a later poll will replace them.
-                if (isRefresh) {
-                    updated.textContent = "Update failed · retrying";
-                    return;
-                }
-                renderMessage("Couldn't load scores. Trying again shortly.");
+                if (league !== state.league) { return; }
+                // Keep scores already on screen; the next poll will replace them.
+                state.failed = true;
+                if (state.games === null) { render(); }
+                renderMeta();
             });
     }
 
-    function markPressed(league) {
-        buttons.forEach(function(button) {
-            button.setAttribute("aria-pressed", String(button.dataset.league === league));
-        });
-    }
-
-    function reset() {
-        clearInterval(timer);
-        timer = null;
-        current = null;
-        results.hidden = true;
-        markPressed(null);
-    }
-
     function select(league) {
-        if (!Object.prototype.hasOwnProperty.call(leagueNames, league)) {
-            reset();
-            return;
-        }
+        var hero = $("hero-icon");
 
-        current = league;
-        markPressed(league);
+        state.league = league;
+        state.games = null;
+        state.failed = false;
+        state.updatedAt = null;
+        write("ls.lastLeague", league);
 
-        results.hidden = false;
-        title.textContent = leagueNames[league];
-        updated.textContent = "";
-        renderSkeleton();
+        tabs.forEach(function(tab) {
+            if (tab.hash === "#" + league) {
+                tab.setAttribute("aria-current", "page");
+            } else {
+                tab.removeAttribute("aria-current");
+            }
+        });
+
+        $("league-title").textContent = LEAGUES[league].title;
+        document.title = LEAGUES[league].title + " · Latest Scores";
+        hero.style.setProperty("--img", "url(" + LEAGUES[league].img + ")");
+        hero.classList.remove("wiggle");
+        void hero.offsetWidth; // restart the animation
+        hero.classList.add("wiggle");
+
+        renderFavButton();
+        render();
+        renderMeta();
         load(league);
 
         clearInterval(timer);
         timer = setInterval(function() {
-            if (!document.hidden) { load(league, true); }
+            if (!document.hidden) { load(league); }
+            renderMeta();
         }, REFRESH_MS);
     }
 
-    buttons.forEach(function(button) {
-        button.addEventListener("click", function() {
-            var league = button.dataset.league;
-            // Setting the hash to its current value fires no hashchange.
-            if (location.hash.slice(1) === league) {
-                select(league);
-            } else {
-                location.hash = league;
-            }
-        });
+    // League to open: the URL, then the last one viewed, then one with favorites.
+    function startingLeague() {
+        var fromHash = location.hash.slice(1),
+            last = read("ls.lastLeague", null),
+            withFavorites = Object.keys(LEAGUES).find(function(l) {
+                return favoritesFor(l).length > 0;
+            });
+
+        if (isLeague(fromHash)) { return fromHash; }
+        if (isLeague(last)) { return last; }
+        return withFavorites || "nba";
+    }
+
+    function route() {
+        var league = startingLeague();
+        if (location.hash !== "#" + league) {
+            history.replaceState(null, "", "#" + league);
+        }
+        select(league);
+    }
+
+    window.addEventListener("hashchange", route);
+
+    document.addEventListener("visibilitychange", function() {
+        if (!document.hidden && state.league) { load(state.league); }
     });
 
-    window.addEventListener("hashchange", function() {
-        select(location.hash.slice(1));
-    });
-
-    document.getElementById("today").textContent = new Date().toLocaleDateString([], {
-        weekday: "long",
-        month: "long",
+    $("today").textContent = new Date().toLocaleDateString([], {
+        weekday: "short",
+        month: "short",
         day: "numeric"
     });
 
-    select(location.hash.slice(1));
+    fetch("/data/teams.json")
+        .then(function(res) { return res.json(); })
+        .then(function(teams) {
+            state.teams = teams;
+            renderFavButton();
+            if (state.games) { render(); }
+        })
+        .catch(function() { /* picker and team colors stay empty */ });
+
+    bindPicker();
+    route();
 
 }());

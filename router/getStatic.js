@@ -8,7 +8,9 @@ module.exports = (req, res) => {
         getContentType = (filePath) => {
             var types = {
                     gif: "image/gif",
-                    png: "image/gif",
+                    png: "image/png",
+                    json: "application/json",
+                    svg: "image/svg+xml",
                     js: "text/javascript",
                     css: "text/css",
                     pdf: "application/pdf",

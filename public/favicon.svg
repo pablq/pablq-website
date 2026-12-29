@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <style>
-    .bg { fill: #f2f0ea; } .off { fill: #dedbd2; } .on { fill: #17191f; }
+    .bg { fill: #faf8f2; } .off { fill: #e6e3da; } .on { fill: #0b0b0b; }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #17191f; } .off { fill: #2b2e36; } .on { fill: #ffc14d; }
+      .bg { fill: #0b0b0b; } .off { fill: #242424; } .on { fill: #faf8f2; }
     }
   </style>
   <rect class="bg" width="1024" height="1024" rx="224"/>

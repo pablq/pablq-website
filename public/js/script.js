@@ -50,7 +50,7 @@
         return Object.prototype.hasOwnProperty.call(LEAGUES, league);
     }
 
-    // Favorites and team colors
+    // Favorites
 
     function favoritesFor(league) {
         return state.favorites[league] || [];
@@ -69,17 +69,6 @@
 
     function findTeam(league, abbr) {
         return (state.teams[league] || []).find(function(t) { return t.abbr === abbr; });
-    }
-
-    // Sets --team1/--team2 to a team's primary and secondary colors (CSS derives --c1/--c2).
-    function paintTeamColors(node, league, abbr) {
-        var team = findTeam(league, abbr),
-            valid = function(hex) { return /^[0-9a-f]{6}$/i.test(hex || ""); };
-
-        if (!team || !valid(team.color)) { return node; }
-        node.style.setProperty("--team1", "#" + team.color);
-        node.style.setProperty("--team2", "#" + (valid(team.alt) ? team.alt : team.color));
-        return node;
     }
 
     // Just a star: filled once you follow a team in this league.
@@ -111,13 +100,12 @@
         $("picker-title").textContent = "Your " + abbr(state.league) + " teams";
         teamList.replaceChildren.apply(teamList, (state.teams[state.league] || []).map(function(t) {
             var label = el("label", "team-option"),
-                chip = paintTeamColors(el("span", "chip"), state.league, t.abbr),
                 box = el("input");
 
             box.type = "checkbox";
             box.value = t.abbr;
             box.checked = favs.indexOf(t.abbr) > -1;
-            label.append(chip, teamName(t), box);
+            label.append(teamName(t), box);
             return label;
         }));
         picker.showModal();
@@ -182,7 +170,6 @@
         var team = game[side],
             other = game[side === "away" ? "home" : "away"],
             row = el("div", "row"),
-            chip = paintTeamColors(el("span", "chip"), state.league, team.abbr),
             key = game.id + ":" + side,
             score = el("span", "score", team.score === null ? "" : String(team.score));
 
@@ -194,13 +181,12 @@
         }
         state.scores[key] = team.score;
 
-        row.append(chip, teamName(team), score);
+        row.append(teamName(team), score);
         return row;
     }
 
     function card(game) {
-        var mine = favoriteIn(game),
-            link = el("a", "game"),
+        var link = el("a", "game"),
             status = el("div", "status"),
             left;
 
@@ -211,10 +197,6 @@
             left = el("span", null, game.state === "pre" ? startText(game) : game.status);
         }
         status.appendChild(left);
-        if (mine) {
-            link.classList.add("mine");
-            paintTeamColors(link, state.league, mine.abbr);
-        }
 
         link.href = game.link;
         link.target = "_blank";
